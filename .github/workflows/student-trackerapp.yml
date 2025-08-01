@@ -1,0 +1,52 @@
+name: CI/CD Pipeline for Student Project Tracker
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  PROJECT_DIR: 6.0-gitactions/student-project-tracker
+  IMAGE_NAME: student-tracker
+  EC2_USER: ubuntu
+  EC2_HOST: ${{ secrets.EC2_HOST }}
+  CONTAINER_NAME: student-tracker-container
+
+jobs:
+  deploy:
+    name: Build and Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: 📥 Checkout code
+      uses: actions/checkout@v4
+
+    - name: 🐳 Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: 🔐 Add SSH key
+      uses: webfactory/ssh-agent@v0.9.0
+      with:
+        ssh-private-key: ${{ secrets.EC2_KEY }}
+
+    - name: 🐳 Build Docker image
+      run: |
+        cd $PROJECT_DIR
+        docker build -t $IMAGE_NAME .
+
+    - name: 📤 Save Docker image to tar
+      run: |
+        docker save $IMAGE_NAME > image.tar
+
+    - name: 📦 Copy image to EC2 instance
+      run: |
+        scp -o StrictHostKeyChecking=no image.tar $EC2_USER@$EC2_HOST:/home/$EC2_USER/
+
+    - name: 🚀 SSH into EC2 and run container
+      run: |
+        ssh -o StrictHostKeyChecking=no $EC2_USER@$EC2_HOST << 'EOF'
+          docker load < image.tar
+          docker stop $CONTAINER_NAME || true
+          docker rm $CONTAINER_NAME || true
+          docker run -d --name $CONTAINER_NAME -p 80:8000 $IMAGE_NAME
+        EOF
