@@ -6,8 +6,8 @@ on:
       - main
 
 env:
-  PROJECT_DIR: 6.0-gitactions/student-project-tracker
-  IMAGE_NAME: student-tracker
+  PROJECT_DIR: project-6-Cicd/student-project-tracker
+  IMAGE_NAME: elizabeth479/student-tracker
   EC2_USER: ubuntu
   EC2_HOST: ${{ secrets.EC2_HOST }}
   CONTAINER_NAME: student-tracker-container
